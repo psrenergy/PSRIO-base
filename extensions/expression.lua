@@ -334,6 +334,45 @@ function Expression.select_agent(self, agent)
     return output;
 end
 
+function Expression.select_agents_by_tag(self, tag_name)
+    local tag<const> = "SELECT_AGENTS_BY_TAG";
+
+    info(tag .. ": " .. self:data_info());
+
+    if not self:loaded() then
+        warning(tag .. ": null at " .. PSR.source_line(2));
+        return self;
+    end
+
+    if tag_name == nil then
+        error(tag .. ": tag_name must not be nil");
+    end
+
+    local tagged_agents<const> = {};
+    for _, agent in ipairs(Study(self:study_index()):get_tag_elements(tag_name)) do
+        tagged_agents[agent] = true;
+    end
+
+    local selected_agents<const> = {};
+    for index, agent in ipairs(self:agents()) do
+        if tagged_agents[agent] then
+            table.insert(selected_agents, index);
+        end
+    end
+
+    if #selected_agents == 0 then
+        error(tag .. ": tag has no elements in this expression: " .. tag_name);
+    end
+
+    local original_console_verbose = PSR.console_verbose_level();
+    PSR.console_verbose_level(0);
+    local output = self:select_agents(selected_agents);
+    PSR.console_verbose_level(original_console_verbose);
+
+    info(tag .. "= " .. output:data_info());
+    return output;
+end
+
 function Expression.select_stage(self, stage)
     local tag<const> = "SELECT_STAGE";
 
