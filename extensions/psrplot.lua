@@ -69,6 +69,13 @@ function Chart.psrplot_graph(self, tag, e1, options)
         if currency ~= "" then
             e1 = e1:force_currency("$", currency);
         end
+        -- The whole series, every scenario, before any of it: with blocks, the scenarios go in one at a time below, and each
+        -- one fitting on its own filled the memory (160 scenarios of 12884 buses: 1 GB of chart, the MD closed drawing it).
+        -- What does not fit adds none of its series (the log says why): never part of them, as if the chart were complete.
+        -- A chart left with no series is still saved, and the page shows it empty ("No layers to display").
+        if not e1:fits_in_memory("Adding layers in chart") then
+            return;
+        end
     end
     local blocks_resolution = e1:has_blocks();
     local is_not_hourly_resolution = not e1:is_hourly();
