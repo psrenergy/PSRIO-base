@@ -49,9 +49,11 @@ function thermal_segment_cost(output_name, study_index)
     end
 
     -- The registry's vectors cover every date they were given; the charts only the study's stages.
+    -- The study's stages count its additional years, which the data may not reach: up to the data's last.
     local stages = study:stages();
     local function per_stage(e)
-        return e:aggregate_blocks(BY_AVERAGE()):select_stages(1, stages);
+        e = e:aggregate_blocks(BY_AVERAGE());
+        return e:select_stages(1, math.min(stages, e:stages()));
     end
 
     local chart = Chart(output_name);
