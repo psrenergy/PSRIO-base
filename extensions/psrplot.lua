@@ -63,6 +63,11 @@ end
 
 function Chart.psrplot_graph(self, tag, e1, options)
     local options = (options or {});
+    -- The points of the whole chart before computing any of it: above what a page can draw, the chart is refused and
+    -- the page says why (too many points: filter or aggregate it) in place of the chart.
+    if not self:fits_in_chart(e1) then
+        return;
+    end
     -- The study's reference currency in place of the outputs' "$" (k$/MW -> kXPF/MW); the values are unchanged.
     if e1:loaded() then
         local currency = Study(e1:study_index()):get_currency_reference();
@@ -105,6 +110,9 @@ function Chart.psrplot_range_graph(self, tag, lower, upper, options)
     if tag ~= "line" then
         self:psrplot_graph(tag, lower, options);
         self:psrplot_graph(tag, upper, options);
+        return;
+    end
+    if not self:fits_in_chart(lower, upper) then
         return;
     end
 
