@@ -97,13 +97,19 @@ function Chart.psrplot_graph(self, tag, e1, options)
             -- One scenario at a time below, each reading the whole chain again: out of the file's order (stage, scenario,
             -- block), ~6 s a scenario for a sum of 12884 buses (160 scenarios: ~16 min). The chain goes to a cache first,
             -- in one pass in the file's order, and the scenarios read the cache (the chart's own values, small).
-            if e1:loaded() then
+            -- The cache keeps the chain's scenario and block numbers (a selection of them), and its files go once the
+            -- scenarios are drawn: an application that embeds PSRIO runs many charts before PSRIO deletes the others.
+            local cached = e1:loaded();
+            if cached then
                 e1 = e1:save_cache();
             end
             for scenario = 1, e1:scenarios() do
                 local scenario_index = e1:scenario_index(scenario);
                 local selected_scenario = e1:select_scenario(scenario):add_suffix(" (scenario:" .. scenario_index .. ")");
                 self:add_block_category(tag, selected_scenario, psrplot_colors(selected_scenario, options));
+            end
+            if cached and e1:loaded() then
+                e1:delete_cache();
             end
         end
     else 
