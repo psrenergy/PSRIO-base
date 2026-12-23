@@ -63,6 +63,11 @@ end
 
 function Chart.psrplot_graph(self, tag, e1, options)
     local options = (options or {});
+    -- The points of the whole chart before computing any of it: above what a page can draw, the chart is refused and
+    -- the page says why (too many points: filter or aggregate it) in place of the chart.
+    if not self:fits_in_chart(e1) then
+        return;
+    end
     -- The study's reference currency in place of the outputs' "$" (k$/MW -> kXPF/MW); the values are unchanged.
     if e1:loaded() then
         local currency = Study(e1:study_index()):get_currency_reference();
@@ -89,10 +94,22 @@ function Chart.psrplot_graph(self, tag, e1, options)
             self:add_block_category(tag, e1, psrplot_colors(e1, options));
 
         else
+            -- One scenario at a time below, each reading the whole chain again: out of the file's order (stage, scenario,
+            -- block), ~6 s a scenario for a sum of 12884 buses (160 scenarios: ~16 min). The chain goes to a cache first,
+            -- in one pass in the file's order, and the scenarios read the cache (the chart's own values, small).
+            -- The cache keeps the chain's scenario and block numbers (a selection of them), and its files go once the
+            -- scenarios are drawn: an application that embeds PSRIO runs many charts before PSRIO deletes the others.
+            local cached = e1:loaded();
+            if cached then
+                e1 = e1:save_cache();
+            end
             for scenario = 1, e1:scenarios() do
                 local scenario_index = e1:scenario_index(scenario);
                 local selected_scenario = e1:select_scenario(scenario):add_suffix(" (scenario:" .. scenario_index .. ")");
                 self:add_block_category(tag, selected_scenario, psrplot_colors(selected_scenario, options));
+            end
+            if cached and e1:loaded() then
+                e1:delete_cache();
             end
         end
     else 
@@ -105,6 +122,9 @@ function Chart.psrplot_range_graph(self, tag, lower, upper, options)
     if tag ~= "line" then
         self:psrplot_graph(tag, lower, options);
         self:psrplot_graph(tag, upper, options);
+        return;
+    end
+    if not self:fits_in_chart(lower, upper) then
         return;
     end
 
