@@ -258,7 +258,7 @@ function ReservoirSet.load_sddp(self, filename)
 end
 
 function Study.load_sddp(self, filename)
-    return load_sddp(self, filename);
+    return load_sddp(Generic(self:get_study_index()), filename);
 end
 
 function System.load_sddp(self, filename)
